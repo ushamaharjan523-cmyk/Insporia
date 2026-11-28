@@ -3,7 +3,7 @@
 @section('content')
 <div class="mb-6 flex items-end justify-between">
     <h1 class="text-3xl font-bold">Categories</h1>
-    <a href="{{ route('categories.create') }}" class="rounded-lg bg-indigo-600 px-4 py-2 font-semibold text-white">New Category</a>
+    <a href="{{ route('categories.create') }}" class="rounded-lg bg-[#EC4899] px-4 py-2 font-semibold text-white hover:bg-[#DB2777]">New Category</a>
 </div>
 <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white">
     @if ($categories->isEmpty())
@@ -16,7 +16,7 @@
                     <tr class="border-b border-slate-100">
                         <td class="px-4 py-3"><a href="{{ route('categories.show', $category) }}" class="font-semibold">{{ $category->name }}</a><p class="text-sm text-slate-500">{{ $category->description }}</p></td>
                         <td class="px-4 py-3">{{ $category->pins_count }}</td>
-                        <td class="px-4 py-3"><a href="{{ route('categories.edit', $category) }}" class="mr-3 font-semibold text-indigo-700">Edit</a>
+                        <td class="px-4 py-3"><a href="{{ route('categories.edit', $category) }}" class="mr-3 font-semibold text-[#DB2777]">Edit</a>
                             <form method="POST" action="{{ route('categories.destroy', $category) }}" class="inline" onsubmit="return confirm('Delete this category?')">@csrf @method('DELETE')<button type="submit" class="font-semibold text-red-700">Delete</button></form>
                         </td>
                     </tr>

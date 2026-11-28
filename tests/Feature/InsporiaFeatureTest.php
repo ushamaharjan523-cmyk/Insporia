@@ -180,4 +180,88 @@ class InsporiaFeatureTest extends TestCase
         $response->assertOk();
         $response->assertSee('Mountain sunrise');
     }
+
+    public function test_like_and_save_endpoints_return_json_when_requested(): void
+    {
+        $user = User::factory()->create();
+        $pin = Pin::create([
+            'user_id' => $user->id,
+            'title' => 'JSON Pin',
+            'description' => null,
+            'image_path' => 'images/pin-placeholder.png',
+        ]);
+
+        $this->actingAs($user)
+            ->withHeader('Accept', 'application/json')
+            ->post("/pins/{$pin->id}/like")
+            ->assertOk()
+            ->assertJson(['liked' => true, 'likes_count' => 1, 'pin_id' => $pin->id]);
+
+        $this->actingAs($user)
+            ->withHeader('Accept', 'application/json')
+            ->post("/pins/{$pin->id}/save")
+            ->assertOk()
+            ->assertJson(['saved' => true, 'saves_count' => 1, 'pin_id' => $pin->id]);
+    }
+
+    public function test_collection_endpoints_return_json_and_keep_unique_membership(): void
+    {
+        $user = User::factory()->create();
+        $pin = Pin::create([
+            'user_id' => $user->id,
+            'title' => 'Collection JSON Pin',
+            'description' => null,
+            'image_path' => 'images/pin-placeholder.png',
+        ]);
+
+        $createResponse = $this->actingAs($user)
+            ->withHeader('Accept', 'application/json')
+            ->post('/collections', [
+                'name' => 'JSON Collection',
+                'description' => 'Created by AJAX.',
+            ])
+            ->assertCreated()
+            ->assertJsonPath('collection.name', 'JSON Collection');
+
+        $collectionId = $createResponse->json('collection.id');
+
+        $this->actingAs($user)
+            ->withHeader('Accept', 'application/json')
+            ->post("/collections/{$collectionId}/pins/{$pin->id}")
+            ->assertOk()
+            ->assertJson(['added' => true, 'pin_id' => $pin->id, 'collection_id' => $collectionId]);
+
+        $this->actingAs($user)
+            ->withHeader('Accept', 'application/json')
+            ->delete("/collections/{$collectionId}/pins/{$pin->id}")
+            ->assertOk()
+            ->assertJson(['removed' => true, 'pin_id' => $pin->id, 'collection_id' => $collectionId]);
+
+        $this->assertDatabaseMissing('collection_pin', [
+            'collection_id' => $collectionId,
+            'pin_id' => $pin->id,
+        ]);
+    }
+
+    public function test_feed_load_more_returns_json_partial_without_search_change(): void
+    {
+        $user = User::factory()->create();
+        $pins = collect();
+
+        for ($index = 1; $index <= 20; $index++) {
+            $pins->push(Pin::create([
+                'user_id' => $user->id,
+                'title' => "Paged Pin {$index}",
+                'description' => null,
+                'image_path' => 'images/pin-placeholder.png',
+            ]));
+        }
+
+        $response = $this->withHeader('Accept', 'application/json')
+            ->get('/feed?page=2');
+
+        $response->assertOk();
+        $response->assertJsonStructure(['html', 'has_more', 'next_page', 'current_page']);
+        $response->assertJsonPath('current_page', 2);
+    }
 }

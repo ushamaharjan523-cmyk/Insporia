@@ -6,6 +6,7 @@ use App\Http\Requests\StoreCollectionRequest;
 use App\Http\Requests\UpdateCollectionRequest;
 use App\Models\Collection;
 use App\Models\Pin;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -13,12 +14,22 @@ use Illuminate\View\View;
 
 class CollectionController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request): JsonResponse|View
     {
         $collections = auth()->user()->collections()
             ->withCount('pins')
             ->orderByDesc('updated_at')
             ->get();
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'collections' => $collections->map(fn (Collection $collection): array => [
+                    'id' => $collection->id,
+                    'name' => $collection->name,
+                    'pins_count' => $collection->pins_count,
+                ]),
+            ]);
+        }
 
         $savedPins = auth()->user()->savedPins()
             ->with(['user:id,name', 'category:id,name,slug', 'tags:id,name,slug'])
@@ -35,9 +46,19 @@ class CollectionController extends Controller
         return view('collections.create');
     }
 
-    public function store(StoreCollectionRequest $request): RedirectResponse
+    public function store(StoreCollectionRequest $request): JsonResponse|RedirectResponse
     {
         $collection = $request->user()->collections()->create($request->validated());
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'collection' => [
+                    'id' => $collection->id,
+                    'name' => $collection->name,
+                    'description' => $collection->description,
+                ],
+            ], 201);
+        }
 
         return redirect()->route('collections.show', $collection)->with('success', 'Collection created.');
     }
@@ -78,18 +99,34 @@ class CollectionController extends Controller
         return redirect()->route('collections.index')->with('success', 'Collection deleted.');
     }
 
-    public function addPin(Request $request, Collection $collection, Pin $pin): RedirectResponse
+    public function addPin(Request $request, Collection $collection, Pin $pin): JsonResponse|RedirectResponse
     {
         Gate::authorize('update', $collection);
         $collection->pins()->syncWithoutDetaching([$pin->id]);
 
+        if ($request->expectsJson()) {
+            return response()->json([
+                'added' => true,
+                'pin_id' => $pin->id,
+                'collection_id' => $collection->id,
+            ]);
+        }
+
         return back()->with('success', 'Pin added to collection.');
     }
 
-    public function removePin(Collection $collection, Pin $pin): RedirectResponse
+    public function removePin(Request $request, Collection $collection, Pin $pin): JsonResponse|RedirectResponse
     {
         Gate::authorize('update', $collection);
         $collection->pins()->detach($pin->id);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'removed' => true,
+                'pin_id' => $pin->id,
+                'collection_id' => $collection->id,
+            ]);
+        }
 
         return back()->with('success', 'Pin removed from collection.');
     }

@@ -7,9 +7,10 @@
     <h1 class="mb-6 text-2xl font-bold">Create a Pin</h1>
     <form method="POST" action="{{ route('pins.store') }}" enctype="multipart/form-data" class="space-y-5">
         @csrf
-        <div>
-            <label for="image" class="mb-1 block text-sm font-semibold">Image</label>
-            <input id="image" type="file" name="image" accept=".jpg,.jpeg,.png,.webp" required class="block w-full text-sm">
+        <div data-dropzone class="rounded-2xl border-2 border-dashed border-[#FBCFE8] bg-[#FDF2F8]/40 p-4 text-center">
+            <img id="pin-image-preview" src="" alt="Image preview" class="mx-auto mb-3 hidden max-h-72 w-full rounded-xl object-contain">
+            <label for="image" class="block cursor-pointer text-sm font-semibold text-[#DB2777]">Choose an image or drag it here</label>
+            <input id="image" data-image-input data-image-preview="#pin-image-preview" type="file" name="image" accept=".jpg,.jpeg,.png,.webp" required class="sr-only">
         </div>
         <div>
             <label for="title" class="mb-1 block text-sm font-semibold">Title</label>
@@ -30,10 +31,11 @@
         </div>
         <div>
             <label for="tags" class="mb-1 block text-sm font-semibold">Tags</label>
-            <input id="tags" type="text" name="tags" value="{{ old('tags') }}" placeholder="#minimal, modern, design" class="w-full rounded-lg border border-slate-300 px-3 py-2">
+            <input id="tags" data-tag-input data-tag-preview="#pin-tag-preview" type="text" name="tags" value="{{ old('tags') }}" placeholder="#minimal, modern, design" class="w-full rounded-lg border border-slate-300 px-3 py-2">
+            <div id="pin-tag-preview" class="mt-3 flex flex-wrap gap-2"></div>
             <p class="mt-1 text-sm text-slate-500">Separate tags with commas, spaces, or # symbols.</p>
         </div>
-        <button type="submit" class="rounded-lg bg-indigo-600 px-5 py-2 font-semibold text-white hover:bg-indigo-700">Publish Pin</button>
+        <button type="submit" class="rounded-lg bg-[#EC4899] px-5 py-2 font-semibold text-white hover:bg-[#DB2777]">Publish Pin</button>
     </form>
 </div>
 @endsection

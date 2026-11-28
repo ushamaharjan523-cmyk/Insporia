@@ -24,7 +24,7 @@
         @if ($pin->tags->isNotEmpty())
             <div class="mt-5 flex flex-wrap gap-2">
                 @foreach ($pin->tags as $tag)
-                    <a href="{{ route('feed', ['tag' => $tag->slug]) }}" class="rounded-full bg-indigo-50 px-3 py-1 text-sm text-indigo-700">#{{ $tag->name }}</a>
+                    <a href="{{ route('feed', ['tag' => $tag->slug]) }}" class="rounded-full border border-[#FBCFE8] bg-[#FDF2F8] px-3 py-1 text-sm text-[#DB2777]">#{{ $tag->name }}</a>
                 @endforeach
             </div>
         @endif
@@ -39,7 +39,7 @@
                 </form>
                 <form method="POST" action="{{ route('pins.save', $pin) }}">
                     @csrf
-                    <button type="submit" class="rounded-lg border px-4 py-2 {{ $isSaved ? 'border-indigo-300 bg-indigo-50 text-indigo-700' : 'border-slate-300' }}">
+                    <button type="submit" class="rounded-lg border px-4 py-2 {{ $isSaved ? 'border-[#FBCFE8] bg-[#FDF2F8] text-[#DB2777]' : 'border-slate-300' }}">
                         {{ $isSaved ? 'Saved' : 'Save' }}
                     </button>
                 </form>
@@ -67,7 +67,7 @@
                 </div>
             @endcan
         @else
-            <p class="mt-6 text-sm text-slate-600"><a href="{{ route('login') }}" class="font-semibold text-indigo-700">Log in</a> to like, save, or add this Pin to a collection.</p>
+            <p class="mt-6 text-sm text-slate-600"><a href="{{ route('login') }}" class="font-semibold text-[#DB2777]">Log in</a> to like, save, or add this Pin to a collection.</p>
         @endauth
     </div>
 </article>

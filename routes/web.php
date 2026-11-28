@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', FeedController::class)->name('feed');
 Route::get('/feed', FeedController::class)->name('feed.feed');
+Route::get('/explore', [FeedController::class, 'explore'])->name('explore');
 
 Route::middleware('guest')->group(function (): void {
     Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
@@ -25,6 +26,7 @@ Route::post('/logout', [AuthController::class, 'logout'])
     ->name('logout');
 
 Route::middleware('auth')->group(function (): void {
+    Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
     Route::get('/profile/interests', [ProfileController::class, 'interests'])->name('profile.interests');
     Route::put('/profile/interests', [ProfileController::class, 'update'])->name('profile.update');
 

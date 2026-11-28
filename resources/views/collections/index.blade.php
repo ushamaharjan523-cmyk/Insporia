@@ -8,7 +8,7 @@
         <h1 class="text-3xl font-bold">My Collections</h1>
         <p class="mt-1 text-slate-600">Organize and revisit your saved inspiration.</p>
     </div>
-    <a href="{{ route('collections.create') }}" class="rounded-lg bg-indigo-600 px-4 py-2 font-semibold text-white">New Collection</a>
+    <a href="{{ route('collections.create') }}" class="rounded-lg bg-[#EC4899] px-4 py-2 font-semibold text-white hover:bg-[#DB2777]">New Collection</a>
 </div>
 
 <div class="grid gap-8 lg:grid-cols-[260px_minmax(0,1fr)]">

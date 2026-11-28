@@ -6,7 +6,7 @@
     <form method="POST" action="{{ route('categories.store') }}" class="space-y-5">@csrf
         <div><label for="name" class="mb-1 block text-sm font-semibold">Name</label><input id="name" name="name" value="{{ old('name') }}" required class="w-full rounded-lg border border-slate-300 px-3 py-2"></div>
         <div><label for="description" class="mb-1 block text-sm font-semibold">Description</label><textarea id="description" name="description" rows="4" class="w-full rounded-lg border border-slate-300 px-3 py-2">{{ old('description') }}</textarea></div>
-        <button type="submit" class="rounded-lg bg-indigo-600 px-5 py-2 font-semibold text-white">Create Category</button>
+        <button type="submit" class="rounded-lg bg-[#EC4899] px-5 py-2 font-semibold text-white hover:bg-[#DB2777]">Create Category</button>
     </form>
 </div>
 @endsection

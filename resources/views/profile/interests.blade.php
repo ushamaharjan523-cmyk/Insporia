@@ -31,7 +31,7 @@
                 @endforeach
             </div>
         </fieldset>
-        <button type="submit" class="rounded-lg bg-indigo-600 px-5 py-2 font-semibold text-white hover:bg-indigo-700">Save Changes</button>
+        <button type="submit" class="rounded-lg bg-[#EC4899] px-5 py-2 font-semibold text-white hover:bg-[#DB2777]">Save Changes</button>
     </form>
 </div>
 @endsection

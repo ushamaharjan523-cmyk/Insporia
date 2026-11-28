@@ -33,7 +33,7 @@
                 @endforeach
             </div>
         </fieldset>
-        <button type="submit" class="w-full rounded-lg bg-indigo-600 px-4 py-2 font-semibold text-white hover:bg-indigo-700">Create Account</button>
+        <button type="submit" class="w-full rounded-lg bg-[#EC4899] px-4 py-2 font-semibold text-white hover:bg-[#DB2777]">Create Account</button>
     </form>
 </div>
 @endsection

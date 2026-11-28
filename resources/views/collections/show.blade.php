@@ -24,7 +24,7 @@
     <div class="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center">
         <h2 class="text-xl font-semibold">This collection is empty</h2>
         <p class="mt-2 text-slate-600">Browse the feed and add Pins to this collection.</p>
-        <a href="{{ route('feed') }}" class="mt-4 inline-block rounded-lg bg-indigo-600 px-4 py-2 font-semibold text-white">Browse Pins</a>
+        <a href="{{ route('feed') }}" class="mt-4 inline-block rounded-lg bg-[#EC4899] px-4 py-2 font-semibold text-white hover:bg-[#DB2777]">Browse Pins</a>
     </div>
 @else
     <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">

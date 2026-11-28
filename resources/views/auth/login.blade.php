@@ -17,8 +17,8 @@
             <input type="checkbox" name="remember" value="1" class="rounded border-slate-300">
             Remember me
         </label>
-        <button type="submit" class="w-full rounded-lg bg-indigo-600 px-4 py-2 font-semibold text-white hover:bg-indigo-700">Login</button>
+        <button type="submit" class="w-full rounded-lg bg-[#EC4899] px-4 py-2 font-semibold text-white hover:bg-[#DB2777]">Login</button>
     </form>
-    <p class="mt-5 text-sm text-slate-600">New to Insporia? <a href="{{ route('register') }}" class="font-semibold text-indigo-700">Create an account</a></p>
+    <p class="mt-5 text-sm text-slate-600">New to Insporia? <a href="{{ route('register') }}" class="font-semibold text-[#DB2777]">Create an account</a></p>
 </div>
 @endsection
