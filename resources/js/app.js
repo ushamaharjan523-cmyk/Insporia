@@ -1,18 +1,34 @@
 const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
 
-function showToast(message, tone = 'success') {
+function showToast(message, tone = 'success', action = null) {
     const container = document.getElementById('toast-container');
     if (!container) return;
 
     const toast = document.createElement('div');
-    toast.className = `toast-enter rounded-xl border px-4 py-3 text-sm font-semibold shadow-lg ${
+    toast.className = `toast-enter flex items-center justify-between gap-4 rounded-xl border px-4 py-3 text-sm font-semibold shadow-lg ${
         tone === 'error'
             ? 'border-red-200 bg-white text-red-700'
             : 'border-[#FBCFE8] bg-white text-[#DB2777]'
     }`;
-    toast.textContent = message;
+    const text = document.createElement('span');
+    text.textContent = message;
+    toast.appendChild(text);
+
+    if (action) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'shrink-0 rounded-full bg-[#FDF2F8] px-3 py-1 font-bold text-[#DB2777] hover:bg-[#FBCFE8]';
+        button.textContent = action.label;
+        button.addEventListener('click', async () => {
+            button.disabled = true;
+            await action.run();
+            toast.remove();
+        });
+        toast.appendChild(button);
+    }
+
     container.appendChild(toast);
-    window.setTimeout(() => toast.remove(), 3200);
+    window.setTimeout(() => toast.remove(), action ? 6000 : 3200);
 }
 
 async function jsonFetch(url, options = {}) {
@@ -28,7 +44,9 @@ async function jsonFetch(url, options = {}) {
             const payload = await response.json();
             message = payload.message || Object.values(payload.errors || {}).flat()[0] || message;
         } catch (_) {}
-        throw new Error(message);
+        const error = new Error(message);
+        error.status = response.status;
+        throw error;
     }
 
     return response.status === 204 ? null : response.json();
@@ -85,6 +103,83 @@ document.querySelectorAll('[data-save-form]').forEach((form) => {
             showToast(error.message, 'error');
         }
     });
+});
+
+const pinHideTimers = new WeakMap();
+
+document.addEventListener('click', async (event) => {
+    const feedbackButton = event.target.closest('[data-not-interested]');
+    if (feedbackButton) {
+        event.preventDefault();
+        feedbackButton.disabled = true;
+        const pinId = feedbackButton.closest('[data-pin-id]')?.dataset.pinId;
+        const cards = [...document.querySelectorAll(`[data-pin-id="${pinId}"]`)];
+
+        try {
+            await jsonFetch(feedbackButton.dataset.url, { method: 'POST' });
+            feedbackButton.closest('details')?.removeAttribute('open');
+
+            cards.forEach((card) => {
+                card.style.transition = 'opacity 240ms ease, transform 240ms ease';
+                card.style.opacity = '0';
+                card.style.transform = 'scale(.96)';
+                pinHideTimers.set(card, window.setTimeout(() => {
+                    card.hidden = true;
+                }, 240));
+            });
+
+            showToast('Pin hidden from your feed.', 'success', {
+                label: 'Undo',
+                run: async () => {
+                    try {
+                        await jsonFetch(feedbackButton.dataset.url, {
+                            method: 'DELETE',
+                        });
+                        cards.forEach((card) => {
+                            window.clearTimeout(pinHideTimers.get(card));
+                            card.hidden = false;
+                            requestAnimationFrame(() => {
+                                card.style.opacity = '';
+                                card.style.transform = '';
+                                card.style.transition = '';
+                            });
+                        });
+                        feedbackButton.disabled = false;
+                        showToast('Pin restored.');
+                    } catch (error) {
+                        showToast(error.message, 'error');
+                    }
+                },
+            });
+        } catch (error) {
+            feedbackButton.disabled = false;
+            showToast(error.message, 'error');
+        }
+
+        return;
+    }
+
+    const revealButton = event.target.closest('[data-pin-reveal]');
+    if (!revealButton) return;
+
+    revealButton.disabled = true;
+    try {
+        const payload = await jsonFetch(revealButton.dataset.url, { method: 'POST' });
+        const revealContainer = revealButton.closest('[data-pin-reveal-container]');
+        const image = revealContainer?.querySelector('[data-limited-pin-image]');
+        image?.classList.remove('blur-xl', 'scale-105');
+        revealContainer?.querySelector('[data-reveal-overlay]')?.remove();
+    } catch (error) {
+        if (error.status === 409) {
+            revealButton.replaceWith(Object.assign(document.createElement('span'), {
+                className: 'font-bold text-[#9F1239]',
+                textContent: 'View limit reached',
+            }));
+        } else {
+            revealButton.disabled = false;
+        }
+        showToast(error.message, 'error');
+    }
 });
 
 async function copyText(text) {
@@ -264,6 +359,172 @@ function setupInfiniteScroll(containerId, buttonId) {
 
 setupInfiniteScroll('feed-container', 'feed-load-more-button');
 setupInfiniteScroll('explore-container', 'explore-load-more-button');
+
+const storyViewer = document.getElementById('story-viewer');
+const storyProgress = storyViewer?.querySelector('[data-story-progress]');
+const storyImage = storyViewer?.querySelector('[data-story-image]');
+const storyOwner = storyViewer?.querySelector('[data-story-owner]');
+const storyCaption = storyViewer?.querySelector('[data-story-caption]');
+const storyDeleteButton = storyViewer?.querySelector('[data-story-delete]');
+let activeStoryIds = [];
+let activeStoryIndex = 0;
+let activeStoryTrigger = null;
+let viewedStoryIds = new Set();
+let storyTimer = null;
+let storyRequestToken = 0;
+
+function closeStoryViewer() {
+    window.clearTimeout(storyTimer);
+    storyRequestToken++;
+    storyViewer?.classList.add('hidden');
+    storyViewer?.classList.remove('flex');
+}
+
+function renderStoryProgress(index) {
+    if (!storyProgress) return;
+    storyProgress.replaceChildren();
+
+    activeStoryIds.forEach((_, barIndex) => {
+        const bar = document.createElement('span');
+        bar.className = 'h-1 flex-1 overflow-hidden rounded-full bg-white/40';
+        const fill = document.createElement('span');
+        fill.className = 'block h-full bg-white';
+        fill.style.width = barIndex < index ? '100%' : '0%';
+        bar.appendChild(fill);
+        storyProgress.appendChild(bar);
+    });
+}
+
+async function showStory(index) {
+    window.clearTimeout(storyTimer);
+    if (index >= activeStoryIds.length) {
+        closeStoryViewer();
+        return;
+    }
+    if (index < 0) return;
+
+    activeStoryIndex = index;
+    renderStoryProgress(index);
+    const requestToken = ++storyRequestToken;
+    const storyId = activeStoryIds[index];
+    const viewUrl = storyViewer.dataset.storyViewTemplate.replace('__STORY__', storyId);
+
+    try {
+        const payload = await jsonFetch(viewUrl, { method: 'POST' });
+        if (requestToken !== storyRequestToken) return;
+
+        storyImage.onerror = () => {
+            storyImage.onerror = null;
+            storyImage.src = storyViewer.dataset.storyPlaceholder;
+        };
+        storyImage.src = payload.image_url;
+        storyImage.alt = payload.caption || `${payload.owner_name}'s story`;
+        storyOwner.textContent = payload.owner_name;
+        storyCaption.textContent = payload.caption || '';
+        storyDeleteButton.dataset.url = payload.delete_url;
+        storyDeleteButton.classList.toggle('hidden', !payload.is_owner);
+        viewedStoryIds.add(String(payload.id));
+        if (activeStoryIds.every((id) => viewedStoryIds.has(id))) {
+            const ring = activeStoryTrigger?.firstElementChild;
+            ring?.classList.remove('bg-gradient-to-tr', 'from-[#EC4899]', 'to-[#F43F5E]');
+            ring?.classList.add('bg-gray-300');
+        }
+
+        const currentBar = storyProgress.children[index]?.firstElementChild;
+        if (currentBar) {
+            requestAnimationFrame(() => {
+                currentBar.style.transition = 'width 5s linear';
+                currentBar.style.width = '100%';
+            });
+        }
+        storyTimer = window.setTimeout(() => showStory(index + 1), 5000);
+    } catch (error) {
+        if (requestToken === storyRequestToken) {
+            showToast(error.message, 'error');
+            closeStoryViewer();
+        }
+    }
+}
+
+document.addEventListener('click', async (event) => {
+    const storyTrigger = event.target.closest('[data-story-open]');
+    if (storyTrigger) {
+        activeStoryTrigger = storyTrigger;
+        activeStoryIds = storyTrigger.dataset.storyIds.split(',').filter(Boolean);
+        if (activeStoryIds.length) {
+            storyViewer.classList.remove('hidden');
+            storyViewer.classList.add('flex');
+            showStory(0);
+        }
+        return;
+    }
+
+    if (event.target.closest('[data-story-close]') || event.target === storyViewer) {
+        closeStoryViewer();
+        return;
+    }
+
+    if (event.target.closest('[data-story-next]')) {
+        showStory(activeStoryIndex + 1);
+        return;
+    }
+
+    if (event.target.closest('[data-story-previous]')) {
+        showStory(Math.max(0, activeStoryIndex - 1));
+        return;
+    }
+
+    const deleteStoryButton = event.target.closest('[data-story-delete]');
+    if (deleteStoryButton && !deleteStoryButton.classList.contains('hidden')) {
+        if (!window.confirm('Delete this story?')) return;
+        deleteStoryButton.disabled = true;
+        try {
+            await jsonFetch(deleteStoryButton.dataset.url, { method: 'DELETE' });
+            activeStoryIds.splice(activeStoryIndex, 1);
+            showToast('Story deleted.');
+            if (activeStoryIds.length) {
+                activeStoryIndex = Math.min(activeStoryIndex, activeStoryIds.length - 1);
+                showStory(activeStoryIndex);
+            } else {
+                closeStoryViewer();
+                window.location.reload();
+            }
+        } catch (error) {
+            showToast(error.message, 'error');
+        } finally {
+            deleteStoryButton.disabled = false;
+        }
+    }
+});
+
+document.addEventListener('keydown', (event) => {
+    if (!storyViewer || storyViewer.classList.contains('hidden')) return;
+    if (event.key === 'Escape') closeStoryViewer();
+    if (event.key === 'ArrowRight') showStory(activeStoryIndex + 1);
+    if (event.key === 'ArrowLeft') showStory(Math.max(0, activeStoryIndex - 1));
+});
+
+document.querySelectorAll('[data-story-upload-form]').forEach((form) => {
+    form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const submit = form.querySelector('button[type="submit"]');
+        submit.disabled = true;
+
+        try {
+            await jsonFetch(form.action, {
+                method: 'POST',
+                body: new FormData(form),
+            });
+            form.reset();
+            showToast('Story shared.');
+            window.setTimeout(() => window.location.reload(), 500);
+        } catch (error) {
+            showToast(error.message, 'error');
+        } finally {
+            submit.disabled = false;
+        }
+    });
+});
 
 document.querySelectorAll('[data-image-input]').forEach((input) => {
     const preview = document.querySelector(input.dataset.imagePreview);

@@ -34,6 +34,8 @@ class PinController extends Controller
 
     public function show(Pin $pin): View
     {
+        abort_unless(Gate::allows('view', $pin), 404);
+
         $pin->load([
             'user:id,name,avatar_path',
             'category:id,name,slug',
@@ -45,11 +47,19 @@ class PinController extends Controller
 
         $isLiked = auth()->check() && $pin->likers->contains('id', auth()->id());
         $isSaved = auth()->check() && $pin->savedBy->contains('id', auth()->id());
+        $isOwner = auth()->id() === $pin->user_id;
+        $currentViewCount = auth()->check()
+            ? (int) ($pin->views()->where('user_id', auth()->id())->value('view_count') ?? 0)
+            : 0;
+        $requiresReveal = $pin->max_views_per_user !== null && ! $isOwner;
 
         return view('pins.show', [
             'pin' => $pin,
             'isLiked' => $isLiked,
             'isSaved' => $isSaved,
+            'requiresReveal' => $requiresReveal,
+            'viewLocked' => $requiresReveal && (! auth()->check() || $currentViewCount >= $pin->max_views_per_user),
+            'currentViewCount' => $currentViewCount,
             'collections' => auth()->check()
                 ? auth()->user()->collections()->orderBy('name')->get(['id', 'name'])
                 : collect(),

@@ -31,6 +31,22 @@
             </select>
         </div>
         <div>
+            <label for="max_views_per_user" class="mb-1 block text-sm font-semibold">Views per person</label>
+            <select id="max_views_per_user" name="max_views_per_user" class="w-full rounded-lg border border-slate-300 px-3 py-2">
+                <option value="" @selected((string) old('max_views_per_user', $pin->max_views_per_user) === '')>Unlimited</option>
+                <option value="1" @selected((string) old('max_views_per_user', $pin->max_views_per_user) === '1')>View Once</option>
+                <option value="2" @selected((string) old('max_views_per_user', $pin->max_views_per_user) === '2')>View Twice</option>
+            </select>
+        </div>
+        <div>
+            <label for="expires_after_24_hours" class="mb-1 block text-sm font-semibold">Pin duration</label>
+            <select id="expires_after_24_hours" name="expires_after_24_hours" class="w-full rounded-lg border border-slate-300 px-3 py-2">
+                <option value="0" @selected((string) old('expires_after_24_hours', $pin->isExpiring() ? '1' : '0') === '0')>Permanent</option>
+                <option value="1" @selected((string) old('expires_after_24_hours', $pin->isExpiring() ? '1' : '0') === '1')>24 Hours</option>
+            </select>
+            <p class="mt-1 text-sm text-slate-500">Saving other edits preserves the original expiry time.</p>
+        </div>
+        <div>
             <label for="tags" class="mb-1 block text-sm font-semibold">Tags</label>
             <input id="tags" data-tag-input data-tag-preview="#pin-tag-preview" type="text" name="tags" value="{{ old('tags', $pin->tags->pluck('name')->implode(', ')) }}" class="w-full rounded-lg border border-slate-300 px-3 py-2">
             <div id="pin-tag-preview" class="mt-3 flex flex-wrap gap-2"></div>

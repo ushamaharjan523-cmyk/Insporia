@@ -7,13 +7,39 @@
     $imageUrl = str_starts_with($pin->image_path, 'images/')
         ? asset($pin->image_path)
         : Illuminate\Support\Facades\Storage::disk('public')->url($pin->image_path);
+    $viewBadge = $currentViewCount > 0
+        ? '1 view left'
+        : ($pin->max_views_per_user === 1 ? 'View Once' : 'View Twice');
 @endphp
-<article class="grid overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm lg:grid-cols-[minmax(0,1.5fr)_minmax(300px,.8fr)]">
+<article data-pin-id="{{ $pin->id }}" class="grid overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm lg:grid-cols-[minmax(0,1.5fr)_minmax(300px,.8fr)]">
     <div class="bg-slate-100">
-        <img src="{{ $imageUrl }}" alt="{{ $pin->title }}" class="max-h-[75vh] w-full object-contain" onerror="this.onerror=null;this.src='{{ asset('images/pin-placeholder.png') }}';">
+        @if ($requiresReveal)
+            <div data-pin-reveal-container class="relative">
+                <img data-limited-pin-image src="{{ $imageUrl }}" alt="{{ $pin->title }}" class="max-h-[75vh] w-full scale-105 object-contain blur-xl" onerror="this.onerror=null;this.src='{{ asset('images/pin-placeholder.png') }}';">
+                <div data-reveal-overlay class="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-white/40 p-6 text-center backdrop-blur-sm">
+                    <span class="rounded-full bg-gradient-to-r from-[#EC4899] to-[#F43F5E] px-4 py-1.5 text-sm font-bold text-white shadow">{{ $viewBadge }}</span>
+                    @if ($viewLocked)
+                        @if (auth()->check())
+                            <span class="font-bold text-[#9F1239]">View limit reached</span>
+                        @else
+                            <a href="{{ route('login') }}" class="rounded-full bg-[#EC4899] px-5 py-2 font-semibold text-white">Log in to view</a>
+                        @endif
+                    @elseif (auth()->check())
+                        <button type="button" data-pin-reveal data-url="{{ route('pins.view', $pin) }}" class="rounded-full bg-[#EC4899] px-5 py-2 font-semibold text-white hover:bg-[#DB2777]">Tap to View</button>
+                    @endif
+                </div>
+            </div>
+        @else
+            <img src="{{ $imageUrl }}" alt="{{ $pin->title }}" class="max-h-[75vh] w-full object-contain" onerror="this.onerror=null;this.src='{{ asset('images/pin-placeholder.png') }}';">
+        @endif
     </div>
     <div class="p-6">
         <p class="text-sm text-slate-500">Pinned by {{ $pin->user->name }}</p>
+        @if ($pin->isExpiring())
+            <span class="mt-2 inline-flex rounded-full bg-[#FDF2F8] px-3 py-1 text-xs font-semibold text-[#DB2777]">
+                {{ $pin->isExpired() ? 'Expired (24h)' : '24h Pin - '.$pin->expires_at->diffForHumans() }}
+            </span>
+        @endif
         <h1 class="mt-2 text-3xl font-bold">{{ $pin->title }}</h1>
         @if ($pin->category)
             <a href="{{ route('feed', ['category' => $pin->category->slug]) }}" class="mt-3 inline-block rounded-full bg-slate-100 px-3 py-1 text-sm">{{ $pin->category->name }}</a>

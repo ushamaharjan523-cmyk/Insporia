@@ -39,7 +39,7 @@
         @endif
     @else
         @if ($createdPins->isEmpty())
-            <div class="rounded-2xl border border-dashed border-[#FBCFE8] bg-white px-6 py-16 text-center"><h2 class="font-bold">No created Pins</h2><a href="{{ route('pins.create') }}" class="mt-4 inline-block rounded-full bg-[#EC4899] px-5 py-2.5 font-semibold text-white">Create your first Pin</a></div>
+            <div class="rounded-2xl border border-dashed border-[#FBCFE8] bg-white px-6 py-16 text-center"><h2 class="font-bold">No active Pins</h2><p class="mt-2 text-sm text-[#71717A]">Expired 24-hour Pins are hidden from your profile.</p><a href="{{ route('pins.create') }}" class="mt-4 inline-block rounded-full bg-[#EC4899] px-5 py-2.5 font-semibold text-white">Create your first Pin</a></div>
         @else
             <div class="grid grid-cols-3 gap-1 sm:gap-2">@include('pins._explore-grid-items', ['pins' => $createdPins])</div>
             <div class="mt-5">{{ $createdPins->links() }}</div>

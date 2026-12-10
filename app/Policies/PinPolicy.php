@@ -7,6 +7,11 @@ use App\Models\User;
 
 class PinPolicy
 {
+    public function view(?User $user, Pin $pin): bool
+    {
+        return ! $pin->isExpired() || $user?->id === $pin->user_id;
+    }
+
     public function update(User $user, Pin $pin): bool
     {
         return $user->id === $pin->user_id;

@@ -2,6 +2,12 @@
     $imageUrl = str_starts_with($pin->image_path, 'images/')
         ? asset($pin->image_path)
         : Illuminate\Support\Facades\Storage::disk('public')->url($pin->image_path);
+    $viewLimit = $pin->max_views_per_user;
+    $viewCount = (int) ($pin->current_user_view_count ?? 0);
+    $requiresReveal = $pin->requires_reveal
+        ?? ($viewLimit !== null && (int) auth()->id() !== (int) $pin->user_id);
+    $viewLocked = $pin->view_locked ?? false;
+    $viewBadge = $viewCount > 0 ? '1 view left' : ($viewLimit === 1 ? 'View Once' : 'View Twice');
 @endphp
 <article class="social-pin-card overflow-hidden rounded-2xl border border-[#EFEFEF] bg-white" data-pin-id="{{ $pin->id }}">
     <header class="flex items-center gap-3 px-4 py-3">
@@ -15,6 +21,9 @@
                 @if ($pin->category)<span>{{ $pin->category->name }}</span>@endif
                 <time datetime="{{ $pin->created_at->toIso8601String() }}">{{ $pin->created_at->diffForHumans() }}</time>
             </p>
+            @if ($pin->isExpiring() && ! $pin->isExpired())
+                <span class="mt-1 inline-flex rounded-full bg-[#FDF2F8] px-2 py-0.5 text-[11px] font-semibold text-[#DB2777]">24h Pin · {{ $pin->expires_at->diffForHumans() }}</span>
+            @endif
         </div>
         <details class="relative">
             <summary class="cursor-pointer list-none rounded-full px-2 text-xl text-[#71717A] hover:bg-[#FDF2F8]" aria-label="Pin actions">•••</summary>
@@ -29,13 +38,38 @@
                             <button type="submit" class="w-full rounded-lg px-3 py-2 text-left text-red-600 hover:bg-red-50">Delete Pin</button>
                         </form>
                     @endcan
+                    @if ((int) auth()->id() !== (int) $pin->user_id)
+                        <button type="button" data-not-interested data-url="{{ route('pins.not-interested.store', $pin) }}" class="w-full rounded-lg px-3 py-2 text-left text-[#DB2777] hover:bg-[#FDF2F8]">Not Interested</button>
+                    @endif
                 @endauth
             </div>
         </details>
     </header>
-    <a href="{{ route('pins.show', $pin) }}" class="block">
-        <img src="{{ $imageUrl }}" alt="{{ $pin->title }}" class="aspect-[4/3] w-full object-cover" loading="lazy" onerror="this.onerror=null;this.src='{{ asset('images/pin-placeholder.png') }}';">
-    </a>
+    @if ($requiresReveal)
+        <div data-pin-reveal-container class="relative overflow-hidden">
+            <a href="{{ route('pins.show', $pin) }}" class="block">
+                <img data-limited-pin-image src="{{ $imageUrl }}" alt="{{ $pin->title }}" class="aspect-[4/3] w-full scale-105 object-cover blur-xl" loading="lazy" onerror="this.onerror=null;this.src='{{ asset('images/pin-placeholder.png') }}';">
+            </a>
+            <div data-reveal-overlay class="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-white/40 p-4 text-center backdrop-blur-sm">
+                <span class="rounded-full bg-gradient-to-r from-[#EC4899] to-[#F43F5E] px-3 py-1 text-xs font-bold text-white shadow">{{ $viewBadge }}</span>
+                @if ($viewLocked)
+                    @if (auth()->check())
+                        <span class="font-bold text-[#9F1239]">View limit reached</span>
+                    @else
+                        <a href="{{ route('login') }}" class="rounded-full bg-[#EC4899] px-4 py-2 text-sm font-bold text-white">Log in to view</a>
+                    @endif
+                @elseif (auth()->check())
+                    <button type="button" data-pin-reveal data-url="{{ route('pins.view', $pin) }}" class="rounded-full bg-[#EC4899] px-4 py-2 text-sm font-bold text-white shadow hover:bg-[#DB2777]">Tap to View</button>
+                @else
+                    <a href="{{ route('login') }}" class="rounded-full bg-[#EC4899] px-4 py-2 text-sm font-bold text-white">Log in to view</a>
+                @endif
+            </div>
+        </div>
+    @else
+        <a href="{{ route('pins.show', $pin) }}" class="block">
+            <img src="{{ $imageUrl }}" alt="{{ $pin->title }}" class="aspect-[4/3] w-full object-cover" loading="lazy" onerror="this.onerror=null;this.src='{{ asset('images/pin-placeholder.png') }}';">
+        </a>
+    @endif
     <div class="px-4 pb-4 pt-3">
         @auth
             <div class="mb-3 flex items-center gap-1">

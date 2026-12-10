@@ -8,6 +8,10 @@
     <p class="mt-1 text-sm text-[#71717A]">Browse the latest Pins from the community.</p>
 </div>
 
+@auth
+    @include('stories._bar', ['storyGroups' => $storyGroups])
+@endauth
+
 <form method="GET" action="{{ route('feed') }}" class="mx-auto mb-5 flex max-w-xl gap-2 overflow-x-auto pb-1" aria-label="Feed filters">
     <label>
         <span class="sr-only">Category</span>
@@ -53,4 +57,8 @@
         @endif
     </div>
 @endif
+
+@auth
+    @include('stories._viewer')
+@endauth
 @endsection

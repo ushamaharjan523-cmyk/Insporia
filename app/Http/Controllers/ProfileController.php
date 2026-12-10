@@ -17,6 +17,7 @@ class ProfileController extends Controller
         $tab = $request->string('tab')->toString();
 
         $createdPins = $user->pins()
+            ->active()
             ->with(['category:id,name,slug', 'tags:id,name,slug', 'likers:id', 'savedBy:id'])
             ->withCount(['likes', 'savedBy'])
             ->orderByDesc('created_at')
@@ -24,6 +25,7 @@ class ProfileController extends Controller
             ->paginate(18, ['*'], 'created_page');
 
         $savedPins = $user->savedPins()
+            ->active()
             ->with(['category:id,name,slug', 'tags:id,name,slug', 'likers:id', 'savedBy:id'])
             ->withCount(['likes', 'savedBy'])
             ->orderByPivot('created_at', 'desc')

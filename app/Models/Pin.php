@@ -3,11 +3,39 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['user_id', 'category_id', 'title', 'description', 'image_path'])]
+#[Fillable(['user_id', 'category_id', 'title', 'description', 'image_path', 'max_views_per_user', 'expires_at'])]
 class Pin extends Model
 {
+    protected function casts(): array
+    {
+        return [
+            'max_views_per_user' => 'integer',
+            'expires_at' => 'datetime',
+        ];
+    }
+
+    public function isExpiring(): bool
+    {
+        return $this->expires_at !== null;
+    }
+
+    public function isExpired(): bool
+    {
+        return $this->expires_at !== null && $this->expires_at->lessThanOrEqualTo(now());
+    }
+
+    public function scopeActive(Builder $query): Builder
+    {
+        return $query->where(function (Builder $query): void {
+            $query->whereNull('expires_at')
+                ->orWhere('expires_at', '>', now());
+        });
+    }
+
     public function user()
     {
         return $this->belongsTo(User::class);
@@ -27,6 +55,16 @@ class Pin extends Model
     public function likes()
     {
         return $this->hasMany(PinLike::class);
+    }
+
+    public function views(): HasMany
+    {
+        return $this->hasMany(PinView::class);
+    }
+
+    public function feedbacks(): HasMany
+    {
+        return $this->hasMany(PinFeedback::class);
     }
 
     public function likers()

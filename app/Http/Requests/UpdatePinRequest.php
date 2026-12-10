@@ -28,6 +28,8 @@ class UpdatePinRequest extends FormRequest
             'category_id' => ['nullable', 'integer', 'exists:categories,id'],
             'tags' => ['nullable', 'string', 'max:1000'],
             'image' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'max_views_per_user' => ['nullable', 'integer', 'in:1,2'],
+            'expires_after_24_hours' => ['sometimes', 'boolean'],
         ];
     }
 }

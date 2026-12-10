@@ -7,6 +7,7 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -39,6 +40,26 @@ class User extends Authenticatable
     public function pins()
     {
         return $this->hasMany(Pin::class);
+    }
+
+    public function pinViews(): HasMany
+    {
+        return $this->hasMany(PinView::class);
+    }
+
+    public function stories(): HasMany
+    {
+        return $this->hasMany(Story::class);
+    }
+
+    public function storyViews(): HasMany
+    {
+        return $this->hasMany(StoryView::class);
+    }
+
+    public function pinFeedbacks(): HasMany
+    {
+        return $this->hasMany(PinFeedback::class);
     }
 
     public function collections()

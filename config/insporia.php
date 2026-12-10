@@ -27,6 +27,11 @@ return [
             'tag_weight' => 1.5,
         ],
     ],
+
+    'negative_feedback' => [
+        'enabled' => false,
+        'not_interested_weight' => 1,
+    ],
 ];
 
 return [

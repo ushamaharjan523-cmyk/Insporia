@@ -20,6 +20,10 @@ class PinManagementService
                 'title' => $data['title'],
                 'description' => $data['description'] ?? null,
                 'image_path' => $image->store('pins', 'public'),
+                'max_views_per_user' => $data['max_views_per_user'] ?? null,
+                'expires_at' => ($data['expires_after_24_hours'] ?? false)
+                    ? now()->addHours(24)
+                    : null,
             ]);
 
             $this->syncTags($pin, $data['tags'] ?? null);
@@ -37,11 +41,27 @@ class PinManagementService
                 $pin->image_path = $image->store('pins', 'public');
             }
 
-            $pin->fill([
+            $updates = [
                 'category_id' => $data['category_id'] ?? null,
                 'title' => $data['title'],
                 'description' => $data['description'] ?? null,
-            ]);
+            ];
+
+            if (array_key_exists('max_views_per_user', $data)) {
+                $updates['max_views_per_user'] = $data['max_views_per_user'];
+            }
+
+            if (array_key_exists('expires_after_24_hours', $data)) {
+                $expiresAfter24Hours = (bool) $data['expires_after_24_hours'];
+
+                if ($expiresAfter24Hours && ! $pin->isExpiring()) {
+                    $updates['expires_at'] = now()->addHours(24);
+                } elseif (! $expiresAfter24Hours && $pin->isExpiring()) {
+                    $updates['expires_at'] = null;
+                }
+            }
+
+            $pin->fill($updates);
             $pin->save();
 
             $this->syncTags($pin, $data['tags'] ?? null);
